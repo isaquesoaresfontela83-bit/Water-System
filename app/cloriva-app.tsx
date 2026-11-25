@@ -426,9 +426,22 @@ function Dashboard({ data, revenue, receivable, salesPipeline, stockAlerts, onSe
   onNavigate: (section: Section) => void;
 }) {
   const today = data.appointments.filter((item) => new Date(item.startAt).toDateString() === new Date().toDateString());
-  const latestWater = data.workOrders.find((item) => item.ph !== null);
   const openOrders = data.workOrders.filter((item) => item.status !== "concluida").length;
   const approvedQuotes = data.quotes.filter((item) => item.status === "aprovado").length;
+
+  // Agenda da semana: próximos 7 dias
+  const weekDays = Array.from({ length: 7 }, (_, i) => {
+    const d = new Date();
+    d.setDate(d.getDate() + i);
+    return d;
+  });
+  const weekAppointments = weekDays.map((day) => {
+    const dayKey = day.toISOString().slice(0, 10);
+    const items = data.appointments
+      .filter((item) => item.startAt.slice(0, 10) === dayKey)
+      .sort((a, b) => a.startAt.localeCompare(b.startAt));
+    return { day, dayKey, items };
+  });
 
   return <div className="dashboard-grid">
     <section className="day-card">
@@ -440,17 +453,42 @@ function Dashboard({ data, revenue, receivable, salesPipeline, stockAlerts, onSe
       <Button variant="ghost" className="full-link" onClick={() => onNavigate("agenda")}>Abrir agenda completa<ArrowRight /></Button>
     </section>
 
-    <section className="water-card">
-      <div className="panel-heading light"><div><small>ÚLTIMA ANÁLISE</small><h2>Saúde da água</h2></div><Droplets /></div>
-      {latestWater ? <>
-        <p className="water-client">{latestWater.clientName}<span>{shortDate(latestWater.scheduledAt)}</span></p>
-        <div className="water-gauges">
-          <WaterGauge label="pH" display={String(latestWater.ph ?? "—")} percent={latestWater.ph ? Math.min(100, latestWater.ph / 8.2 * 100) : 0} />
-          <WaterGauge label="Cloro" display={`${latestWater.chlorine ?? "—"} ppm`} percent={latestWater.chlorine ? Math.min(100, latestWater.chlorine / 3 * 100) : 0} />
-          <WaterGauge label="Alcalin." display={`${latestWater.alkalinity ?? "—"}`} percent={latestWater.alkalinity ? Math.min(100, latestWater.alkalinity / 120 * 100) : 0} />
-        </div>
-        <div className="water-ok"><Check />Parâmetros registrados na ordem {latestWater.osNumber}</div>
-      </> : <Empty>Nenhuma medição registrada.</Empty>}
+    <section className="surface week-agenda-card">
+      <div className="panel-heading"><div><small>AGENDA DA SEMANA</small><h2>Próximos 7 dias</h2></div><CalendarDays /></div>
+      <div className="week-agenda">
+        {weekAppointments.map(({ day, dayKey, items }) => (
+          <div key={dayKey} className="week-day">
+            <header>
+              <strong>{day.toLocaleDateString("pt-BR", { weekday: "short" })}</strong>
+              <span>{day.toLocaleDateString("pt-BR", { day: "2-digit", month: "short" })}</span>
+              <Badge variant="secondary" className="week-count">{items.length}</Badge>
+            </header>
+            <div className="week-events">
+              {items.slice(0, 3).map((item) => (
+                <button
+                  key={item.id}
+                  className={`week-event event-${item.kind.toLocaleLowerCase("pt-BR").replaceAll(" ", "-")}`}
+                  onClick={() => onSelect({ entity: "appointments", record: item })}
+                >
+                  <time>{time(item.startAt)}</time>
+                  <div>
+                    <h4>{item.title}</h4>
+                    <p>{item.clientName}</p>
+                  </div>
+                  <Badge variant="outline">{item.technician}</Badge>
+                </button>
+              ))}
+              {items.length > 3 && (
+                <button className="week-more" onClick={() => onNavigate("agenda")}>
+                  +{items.length - 3} mais
+                </button>
+              )}
+              {!items.length && <span className="week-empty">Livre</span>}
+            </div>
+          </div>
+        ))}
+      </div>
+      <Button variant="ghost" className="full-link" onClick={() => onNavigate("agenda")}>Ver agenda completa<ArrowRight /></Button>
     </section>
 
     <section className="dashboard-metrics">
@@ -478,10 +516,6 @@ function Dashboard({ data, revenue, receivable, salesPipeline, stockAlerts, onSe
       </div>
     </section>
   </div>;
-}
-
-function WaterGauge({ label, display, percent }: { label: string; display: string; percent: number }) {
-  return <div className="gauge"><span style={{ "--gauge": `${percent * 3.6}deg` } as React.CSSProperties}><i /></span><strong>{display}</strong><small>{label}</small></div>;
 }
 
 function Crm({ leads, onSelect, onMove, onDelete }: { leads: Lead[]; onSelect: (record: Lead) => void; onMove: (record: Lead, status: LeadStatus) => void; onDelete?: DeleteRecord }) {

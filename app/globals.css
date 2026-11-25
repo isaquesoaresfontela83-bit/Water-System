@@ -338,6 +338,28 @@ button, input, textarea, select { font: inherit; }
 .water-ok { display: flex; align-items: center; gap: 7px; margin-top: 20px; padding: 10px; border-radius: 10px; background: rgba(23,199,238,.13); color: #c9f4ff; font-size: .75rem; }
 .water-ok svg { width: 15px; }
 
+.week-agenda-card { padding: 22px; }
+.week-agenda { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
+.week-day { display: grid; gap: 8px; }
+.week-day > header { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding-bottom: 6px; border-bottom: 1px solid #e6edef; }
+.week-day header strong { color: #214652; font-size: .72rem; font-weight: 700; text-transform: capitalize; }
+.week-day header span { color: #789098; font-size: .68rem; }
+.week-count { font-size: .62rem; padding: 1px 6px; }
+.week-events { display: grid; gap: 6px; }
+.week-event { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; align-items: start; gap: 8px; padding: 8px; border: 1px solid #d4e3e6; border-left: 3px solid #10a0b8; border-radius: 10px; background: #fff; cursor: pointer; transition: box-shadow 150ms ease; }
+.week-event:hover { box-shadow: 0 4px 12px rgba(19,68,80,.08); }
+.week-event.event-instalação { border-left-color: #6657d9; }
+.week-event.event-diagnóstico { border-left-color: #f0a238; }
+.week-event.event-visita-técnica { border-left-color: #477bd0; }
+.week-event.event-garantia { border-left-color: #d17a19; }
+.week-event time { color: #087d91; font-size: .68rem; font-weight: 800; white-space: nowrap; }
+.week-event h4 { margin: 0; color: #183c48; font-size: .72rem; line-height: 1.3; font-weight: 650; }
+.week-event p { margin: 1px 0 0; color: #6e858d; font-size: .64rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.week-event > Badge { font-size: .58rem; height: 20px; padding: 0 6px; }
+.week-more { display: flex; align-items: center; justify-content: center; padding: 6px; color: #19697a; font-size: .68rem; font-weight: 600; background: #eef9fa; border: 1px dashed #a8e3eb; border-radius: 8px; cursor: pointer; }
+.week-more:hover { background: #e0f4f6; }
+.week-empty { display: flex; align-items: center; justify-content: center; min-height: 60px; color: #9ab0b8; font-size: .68rem; text-align: center; }
+
 .dashboard-metrics { display: grid; grid-column: 1 / -1; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 13px; }
 .metric-card { display: flex; min-height: 118px; align-items: center; gap: 13px; padding: 18px; }
 .metric-icon { display: grid; flex: 0 0 42px; height: 42px; place-items: center; border-radius: 13px; }
@@ -582,6 +604,7 @@ button, input, textarea, select { font: inherit; }
   .customer-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .agenda-layout { grid-template-columns: 1fr; }
   .route-panel { position: static; }
+  .week-agenda { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 
 @media (max-width: 900px) {
@@ -593,6 +616,7 @@ button, input, textarea, select { font: inherit; }
   .water-card { min-height: 320px; }
   .compact-metrics { grid-template-columns: 1fr; }
   .finance-table { grid-column: 1; }
+  .week-agenda { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media (max-width: 620px) {
@@ -615,6 +639,9 @@ button, input, textarea, select { font: inherit; }
   .team-roster article { grid-template-columns: 48px minmax(0,1fr); }
   .capacity { grid-column: 1 / -1; }
   .cash-split { grid-template-columns: 1fr; }
+  .week-agenda { grid-template-columns: 1fr; }
+  .week-event { grid-template-columns: 32px minmax(0, 1fr); }
+  .week-event > Badge { display: none; }
 }
 
 .detail-delete { display: flex; justify-content: flex-end; padding-top: 5px; border-top: 1px solid #e3ecee; }
@@ -754,6 +781,19 @@ button, input, textarea, select { font: inherit; }
 .dark :where(.table-link small,.cell-stack small,.route-tech small,.pool-profile small,.legend,.route-tech > b) { color: #8fa8c2; }
 .dark .muted { color: #829bb5; }
 .dark .water-reading { color: #5cdaf3; }
+
+.dark .week-agenda-card { border-color: #203d63; background: rgba(13,33,66,.96); box-shadow: 0 13px 38px rgba(0,7,20,.22); }
+.dark .week-day > header { border-color: #203a5c; }
+.dark .week-day header strong { color: #dbeaff; }
+.dark .week-day header span { color: #89a3bf; }
+.dark .week-event { border-color: #244366; background: #0d2142; }
+.dark .week-event:hover { box-shadow: 0 4px 12px rgba(0,7,20,.3); }
+.dark .week-event time { color: #5cdaf3; }
+.dark .week-event h4 { color: #e4f1ff; }
+.dark .week-event p { color: #91a9c2; }
+.dark .week-more { color: #70d9f2; background: #102b4d; border-color: #294463; }
+.dark .week-more:hover { background: #143258; }
+.dark .week-empty { color: #7b9bb5; }
 
 .dark .customer-head > span { background: linear-gradient(145deg,#0b72e7,#17c7ee); }
 .dark :where(.pool-profile,.route-note,.team-tip) { background: #102b4d; color: #a6bed6; }
