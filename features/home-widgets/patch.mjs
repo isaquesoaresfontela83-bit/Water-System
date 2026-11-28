@@ -1,5 +1,5 @@
 export const originalHomeAsset = "/assets/cloriva-app-weekly-agenda-15.23.36.js";
-export const homeWidgetAsset = "/assets/cloriva-app-home-15.23.46.js";
+export const homeWidgetAsset = "/assets/cloriva-app-widget-button-15.23.47.js";
 
 export function replaceOne(source, original, replacement) {
     const position = source.indexOf(original);

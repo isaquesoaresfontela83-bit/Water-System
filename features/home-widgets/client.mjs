@@ -10,6 +10,11 @@ export function createHomeWidgets({ createElement: h, cloneElement, useEffect, u
         .water-widget-editor p{margin:5px 0 0;font-size:.85rem;opacity:.8}
         .water-widget-editor button,.water-widget-editor select{min-height:38px;border:1px solid var(--border);border-radius:9px;padding:6px 10px;color:inherit;background:var(--background);font:inherit}
         .water-widget-editor button{cursor:pointer}
+        .water-widget-editor.is-closed{padding:0;display:flex;align-items:flex-start;flex-direction:column;gap:6px}
+        .water-widget-editor .water-widget-launch{display:inline-flex;align-items:center;gap:10px;min-height:46px;max-width:100%;padding:0 17px;border-radius:24px;border:1px solid color-mix(in srgb,var(--primary) 40%,var(--border));background:color-mix(in srgb,var(--primary) 12%,var(--background));color:var(--foreground);font-size:.9rem;font-weight:600;line-height:1.25;transition:background-color .16s,border-color .16s}
+        .water-widget-launch svg{width:19px;height:19px;flex:none;color:var(--primary)}
+        @media(hover:hover){.water-widget-editor .water-widget-launch:hover{background:color-mix(in srgb,var(--primary) 20%,var(--background));border-color:var(--primary)}}
+        @media(prefers-reduced-motion:reduce){.water-widget-editor .water-widget-launch{transition:none}}
         .water-widget-editor button:disabled{cursor:default;opacity:.55}
         .water-widget-editor button:focus-visible,.water-widget-editor select:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
         .water-widget-editor button[type=submit],.water-widget-editor button[aria-pressed=true]{background:var(--primary);color:var(--primary-foreground)}
@@ -203,7 +208,7 @@ export function createHomeWidgets({ createElement: h, cloneElement, useEffect, u
                     onClick: () => toggle(item) }, visible ? "Remover" : "Adicionar"));
         }
 
-        return h("section", { className: "surface water-widget-editor", "aria-label": "Personalização da página inicial" },
+        return h("section", { className: p.editing ? "surface water-widget-editor" : "water-widget-editor is-closed", "aria-label": "Personalização da página inicial" },
             h("style", null, css),
             p.editing ? h("div", null,
                 h("div", { className: "water-widget-toolbar" },
@@ -220,7 +225,11 @@ export function createHomeWidgets({ createElement: h, cloneElement, useEffect, u
                     h("div", { className: "water-widget-actions" },
                         h("button", { type: "button", onClick: p.close }, "Concluir"),
                         h("button", { type: "button", onClick: () => p.update(defaults) }, "Restaurar padrão"))))
-                : h("button", { type: "button", onClick: p.ready ? p.edit : p.retry }, p.ready ? "Personalizar widgets" : "Tentar novamente"),
+                : h("button", { type: "button", className: "water-widget-launch", onClick: p.ready ? p.edit : p.retry },
+                    p.ready && h("svg", { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round", "aria-hidden": true },
+                        h("path", { d: "M3 7h4m6 0h8M3 17h10m6 0h2" }),
+                        h("circle", { cx: 10, cy: 7, r: 3 }), h("circle", { cx: 16, cy: 17, r: 3 })),
+                    p.ready ? "Personalizar widgets" : "Tentar novamente"),
             p.status && h("p", { role: "status" }, {
                 saving: "Salvando alterações…", saved: "Alterações salvas.",
                 error: "As mudanças aparecem nesta tela, mas o salvamento falhou.",
