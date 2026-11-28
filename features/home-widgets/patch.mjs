@@ -1,5 +1,5 @@
 export const originalHomeAsset = "/assets/cloriva-app-weekly-agenda-15.23.36.js";
-export const homeWidgetAsset = "/assets/cloriva-app-widget-live-15.23.45.js";
+export const homeWidgetAsset = "/assets/cloriva-app-home-15.23.46.js";
 
 export function replaceOne(source, original, replacement) {
     const position = source.indexOf(original);
@@ -40,6 +40,7 @@ export function patchHomeBrowser(source, catalog, createEditor, variants, create
         'return waterApplyHomeLayout((0,Z.jsxs)(`div`,{className:`operations-center`');
     operation = replaceOne(operation, '}var ug=768;', ',waterLayout,waterEditing)}var ug=768;');
     let result = source.slice(0, start) + operation + source.slice(end);
+    result = replaceOne(result, "!z&&V===`dashboard`&&B(`dashboard`)&&(0,Z.jsx)(wl,{data:s,allowed:Object.keys(av).filter(e=>B(e)),onNavigate:ke,onCreate:e=>T(e)},R),", "");
     result = replaceOne(result, "function zv(e){let[t,n]", `const {useHomeWidgets:waterUseHomeWidgets,HomeWidgetEditor:WaterHomeWidgetEditor,applyHomeLayout:waterApplyHomeLayout,sizeHomeIndicators:waterSizeHomeIndicators,ExtraHomeWidgets:WaterExtraHomeWidgets}=
         (${createEditor.toString()})(X,${JSON.stringify(catalog)},${JSON.stringify(variants)},(${createVariants.toString()}));
         function zv(e){const waterPreferences=waterUseHomeWidgets(e.organizationId);let[t,n]`);
@@ -49,6 +50,10 @@ export function patchHomeBrowser(source, catalog, createEditor, variants, create
         "!waterPreferences.current.hidden.includes('indicators')&&waterSizeHomeIndicators((0,Z.jsxs)(`details`,{className:`ops-details`,open:t");
     return replaceOne(result, "t&&(0,Z.jsx)(Bv,{...e})]})]})}function Bv",
         "t&&(0,Z.jsx)(Bv,{...e})]}),waterPreferences.current)]})}function Bv");
+}
+
+export function removeGettingStartedFromServer(source) {
+    return replaceOne(source, "!M&&K===\"dashboard\"&&Q(\"dashboard\")&&(0,e.jsx)(vp,{data:o,allowed:Object.keys(ba).filter(S=>Q(S)),onNavigate:Ae,onCreate:S=>b(S)},G),", "");
 }
 
 export function mountHomeWidgetsRoute(source) {

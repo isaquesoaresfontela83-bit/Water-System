@@ -1,5 +1,5 @@
 import { individualActive, individualDecoder, individualEncoder, individualFingerprint, individualModules, individualPath, uploadIndividualVersion } from "../individual-plan/connected.mjs";
-import { homeWidgetAsset, replaceOne } from "./patch.mjs";
+import { homeWidgetAsset, removeGettingStartedFromServer, replaceOne } from "./patch.mjs";
 
 export const homeWidgetsBaseline = {
     system: { version: "afe0b76c-9f85-4298-baed-fd25a1525a22", hash: "b3cf85d897ac99015aba4dd9f455dc86f1a33e120fc703d375f664fb8e698d02", modules: 163, bindings: 41 },
@@ -26,6 +26,8 @@ export async function prepareHomeWidgets(api, account, role, modules, upload = f
     const changes = new Map([[releaseModule, versionSource]]);
 
     if (role === "system") {
+        const serverAsset = "ssr/assets/cloriva-app-DKfy1OhA.js";
+        changes.set(serverAsset, removeGettingStartedFromServer(read(serverAsset)));
         const previousAsset = "assets/cloriva-app-widget-gallery-15.23.44.js";
         for (const name of ["__vite_rsc_assets_manifest.js", "ssr/__vite_rsc_assets_manifest.js", "water-quote-assets.mjs", "index.js"])
             changes.set(name, replaceOne(read(name), previousAsset, homeWidgetAsset.slice(1)));

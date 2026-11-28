@@ -67,8 +67,9 @@ test("a montagem mantém o asset original e aplica o editor ao endereço version
     const source = readFileSync(process.env.WATER_ACTIVE_HOME_ASSET, "utf8");
     const output = patchHomeBrowser(source, widgets, createHomeWidgets, widgetVariants, createWidgetVariants);
     for (const [id] of widgets) assert.ok(output.includes("'" + id + "'") || output.includes('waterVisible("' + id + '")'));
+    assert.ok(!output.includes("!z&&V===`dashboard`&&B(`dashboard`)&&(0,Z.jsx)(wl,{data:s,allowed:Object.keys(av).filter(e=>B(e)),onNavigate:ke,onCreate:e=>T(e)},R),"));
     const app = withHomeWidgets({ fetch: async () => new Response(source) });
-    const response = await app.fetch(new Request("https://watersystem.online/assets/cloriva-app-widget-live-15.23.45.js"));
+    const response = await app.fetch(new Request("https://watersystem.online/assets/cloriva-app-home-15.23.46.js"));
     assert.equal(response.status, 200);
     assert.equal(await response.text(), output);
 });
