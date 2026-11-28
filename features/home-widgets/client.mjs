@@ -154,14 +154,13 @@ export function createHomeWidgets({ createElement: h, cloneElement, useEffect, u
         return { update(layout) { pending = layout; void flush(); }, retry: flush };
     }
 
-    function useHomeWidgets(organizationId) {
+    function useHomeWidgets(organizationId, endpoint = "/api/home-widgets") {
         const [current, setCurrent] = useState(defaults);
         const [editing, setEditing] = useState(false);
         const [ready, setReady] = useState(false);
         const [status, setStatus] = useState("");
         const [attempt, setAttempt] = useState(0);
-        const endpoint = "/api/home-widgets";
-        const headers = { "x-organization-id": organizationId };
+        const headers = organizationId ? { "x-organization-id": organizationId } : {};
         const latest = useRef(defaults);
         const [queue] = useState(() => createSaveQueue(async layout => {
             const response = await fetch(endpoint, {
@@ -227,8 +226,8 @@ export function createHomeWidgets({ createElement: h, cloneElement, useEffect, u
         const dialog = useRef(null);
         const [query, setQuery] = useState("");
         const eligible = item => !item.module || allowed.includes(item.module);
-        const options = [...variants, ...catalog.map(([id, label, module, size, kind]) =>
-            ({ id, label, module, size, kind, category: categoryNames[module] ?? "Geral", sizes: Object.keys(sizes) }))].filter(eligible);
+        const options = [...variants, ...catalog.map(([id, label, module, size, kind, category]) =>
+            ({ id, label, module, size, kind, category: category ?? categoryNames[module] ?? "Geral", sizes: Object.keys(sizes) }))].filter(eligible);
         const categories = [...new Set(options.map(item => item.category))];
         const active = categories.includes(category) ? category : categories[0];
         const search = query.trim().toLocaleLowerCase("pt-BR");
@@ -421,5 +420,5 @@ export function createHomeWidgets({ createElement: h, cloneElement, useEffect, u
         return h("div", { className: "water-widget-indicators" + (editing ? " is-editing" : ""), style: widgetStyle("indicators", layout) }, editing && cardTools("indicators", ["indicators"], layout, update), element);
     }
 
-    return { useHomeWidgets, HomeWidgetEditor, applyHomeLayout, sizeHomeIndicators, ExtraHomeWidgets, createSaveQueue, swapVariant };
+    return { useHomeWidgets, HomeWidgetEditor, applyHomeLayout, sizeHomeIndicators, ExtraHomeWidgets, createSaveQueue, swapVariant, cardTools, spanStyle };
 }
