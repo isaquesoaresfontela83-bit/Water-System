@@ -64,6 +64,18 @@ export function createHomeWidgets({ createElement: h, cloneElement, useEffect, u
         .water-widget-custom-item>.ops-panel,.water-widget-custom-item>.ops-kpi{display:revert}
         .water-widget-custom-item>.ops-kpi{display:flex}
         .water-widget-indicators{width:calc(var(--water-widget-span) * 100% / 6);max-width:100%;overflow:auto}
+        .water-home-canvas>.water-widget-editor.surface{position:sticky;top:0;z-index:12;background:var(--background);box-shadow:0 5px 18px #06142620}
+        .water-home-canvas{min-width:0;-webkit-touch-callout:none}
+        .water-home-canvas .ops-panel,.water-home-canvas .ops-kpi,.water-home-canvas .water-variant{user-select:none}
+        .water-edit-tools{display:flex;flex-wrap:wrap;gap:6px;padding:8px;align-items:center}
+        .water-edit-tools>*{min-height:42px;min-width:42px;border-radius:12px;border:1px solid var(--border);background:var(--background);color:var(--foreground);font:inherit}
+        .water-edit-tools .water-grip{touch-action:none;cursor:grab}
+        .water-widget-custom-item.is-editing,.water-widget-indicators.is-editing{display:block;border:1px dashed var(--primary);border-radius:16px;padding:4px}
+        .water-widget-custom-item.is-target{outline:3px solid var(--primary)}
+        .water-widget-picker{background:var(--background);color:var(--foreground);border:1px solid var(--border);border-radius:22px;padding:18px;width:min(640px,94vw);max-height:80dvh;overflow:auto}
+        .water-widget-picker::backdrop{background:#06142699}
+        .water-widget-picker input{width:100%;min-height:44px;margin:12px 0;padding:0 12px;border-radius:12px;border:1px solid var(--border);background:var(--background);color:inherit}
+        @media(max-width:600px){.water-widget-picker{width:100%;max-width:100%;margin:auto 0 0;border-radius:22px 22px 0 0;padding-bottom:max(18px,env(safe-area-inset-bottom))}}
         @media(max-width:767px){
             .water-widget-editor{padding:12px}
             .water-extra-widgets{grid-template-columns:repeat(4,minmax(0,1fr))}
@@ -71,6 +83,49 @@ export function createHomeWidgets({ createElement: h, cloneElement, useEffect, u
             .water-widget-custom-item{grid-column:span var(--water-widget-mobile-span);width:100%}
             .water-widget-indicators{width:calc(var(--water-widget-mobile-span) * 100% / 4)}
         }`;
+
+    function usePressToEdit(ready, editing, enter) {
+        const touch = useRef(null);
+        const suppress = useRef(0);
+        function cancel() {
+            clearTimeout(touch.current?.timer);
+            touch.current = null;
+        }
+        useEffect(() => {
+            window.addEventListener("scroll", cancel, true);
+            window.addEventListener("blur", cancel);
+            return () => {
+                cancel();
+                window.removeEventListener("scroll", cancel, true);
+                window.removeEventListener("blur", cancel);
+            };
+        }, []);
+        return {
+            onPointerDownCapture(event) {
+                cancel();
+                suppress.current = 0;
+                if (!ready || editing || !event.isPrimary || event.button !== 0 ||
+                    event.target.closest("input,select,textarea,a,summary,[contenteditable=true],.water-widget-editor")) return;
+                const timer = setTimeout(() => {
+                    enter();
+                    suppress.current = Infinity;
+                }, 520);
+                touch.current = { timer, x: event.clientX, y: event.clientY };
+            },
+            onPointerMoveCapture(event) {
+                const start = touch.current;
+                if (start && Math.hypot(event.clientX - start.x, event.clientY - start.y) > 9) cancel();
+            },
+            onPointerLeave: cancel, onPointerCancel: cancel,
+            onPointerUpCapture() { cancel(); if (suppress.current) suppress.current = Date.now() + 700; },
+            onClickCapture(event) {
+                if (suppress.current > Date.now() && event.detail !== 0) {
+                    event.preventDefault(); event.stopPropagation(); suppress.current = 0;
+                }
+            },
+            onContextMenu(event) { if (touch.current || suppress.current > Date.now()) event.preventDefault(); },
+        };
+    }
 
     function createSaveQueue(write, report) {
         let active = false;
@@ -144,6 +199,7 @@ export function createHomeWidgets({ createElement: h, cloneElement, useEffect, u
 
         return {
             current, editing, update, ready, status,
+            gestures: usePressToEdit(ready, editing, () => setEditing(true)),
             retry: () => ready ? queue.retry() : setAttempt(value => value + 1),
             edit: () => setEditing(true), close: () => setEditing(false),
         };
@@ -168,11 +224,17 @@ export function createHomeWidgets({ createElement: h, cloneElement, useEffect, u
     function HomeWidgetEditor({ preferences: p, allowed }) {
         const [category, setCategory] = useState("Financeiro");
         const [previewSizes, setPreviewSizes] = useState({});
+        const dialog = useRef(null);
+        const [query, setQuery] = useState("");
         const eligible = item => !item.module || allowed.includes(item.module);
         const options = [...variants, ...catalog.map(([id, label, module, size, kind]) =>
             ({ id, label, module, size, kind, category: categoryNames[module] ?? "Geral", sizes: Object.keys(sizes) }))].filter(eligible);
         const categories = [...new Set(options.map(item => item.category))];
         const active = categories.includes(category) ? category : categories[0];
+        const search = query.trim().toLocaleLowerCase("pt-BR");
+        const matches = options.filter(item => search
+            ? (item.label + " " + item.category).toLocaleLowerCase("pt-BR").includes(search)
+            : item.category === active);
         if (!p.ready && !p.status) return null;
 
         function toggle(item) {
@@ -212,18 +274,21 @@ export function createHomeWidgets({ createElement: h, cloneElement, useEffect, u
             h("style", null, css),
             p.editing ? h("div", null,
                 h("div", { className: "water-widget-toolbar" },
-                    h("div", null, h("h2", null, "Galeria de widgets"),
-                        h("p", null, "As mudanças aparecem na hora e são salvas automaticamente.")),
-                    h("button", { type: "button", onClick: () => (document.getElementById("water-extra-widgets") ?? document.getElementById("water-widget-live"))?.scrollIntoView({ block: "start" }) }, "Ver na página")),
-                h("fieldset", null,
+                    h("h2", null, "Editar tela inicial"),
+                    h("button", { type: "button", onClick: () => dialog.current?.showModal() }, "+ Widgets"),
+                    h("button", { type: "button", onClick: p.close }, "Concluir")),
+                h("dialog", { ref: dialog, className: "water-widget-picker", "aria-label": "Galeria de widgets" },
+                    h("div", { className: "water-widget-toolbar" }, h("h2", null, "Galeria de widgets"),
+                        h("button", { type: "button", onClick: () => dialog.current.close() }, "Fechar")),
+                    h("input", { type: "search", value: query, placeholder: "Procurar widgets", "aria-label": "Procurar widgets",
+                        onChange: event => setQuery(event.target.value) }),
                     h("div", { className: "water-widget-categories", role: "group", "aria-label": "Categorias de widgets" },
                         categories.map(name => h("button", { key: name, type: "button", "aria-pressed": name === active,
-                            onClick: () => setCategory(name) }, name))),
+                            onClick: () => { setQuery(""); setCategory(name); } }, name))),
                     h("p", { className: "water-widget-gallery-help" }, "As prévias da galeria usam dados de exemplo."),
                     h("div", { key: active, className: "water-widget-gallery", "aria-label": "Modelos de " + active },
-                        options.filter(item => item.category === active).map(tile)),
+                        matches.length ? matches.map(tile) : h("p", null, "Nenhum widget encontrado.")),
                     h("div", { className: "water-widget-actions" },
-                        h("button", { type: "button", onClick: p.close }, "Concluir"),
                         h("button", { type: "button", onClick: () => p.update(defaults) }, "Restaurar padrão"))))
                 : h("button", { type: "button", className: "water-widget-launch", onClick: p.ready ? p.edit : p.retry },
                     p.ready && h("svg", { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round", "aria-hidden": true },
@@ -244,7 +309,7 @@ export function createHomeWidgets({ createElement: h, cloneElement, useEffect, u
             id === current.id ? [target.id, target.sizes.includes(size) ? size : target.size] : [id, size])) };
     }
 
-    function ExtraHomeWidgets({ layout, allowed, data, lowStock, update }) {
+    function ExtraHomeWidgets({ layout, allowed, data, lowStock, update, editing }) {
         const available = variants.filter(item => allowed.includes(item.module));
         const selected = Object.keys(layout.sizes ?? {}).flatMap(id => {
             const item = available.find(candidate => candidate.id === id);
@@ -255,8 +320,10 @@ export function createHomeWidgets({ createElement: h, cloneElement, useEffect, u
             selected.map(item => {
                 const models = available.filter(model => model.category === item.category && model.id !== item.id &&
                     !Object.hasOwn(layout.sizes, model.id));
-                return h("div", { className: "water-widget-custom-item", key: item.id,
+                return h("div", { className: "water-widget-custom-item" + (editing ? " is-editing" : ""), key: item.id,
+                    "data-widget-id": item.id,
                     style: spanStyle(layout.sizes[item.id]) },
+                    editing && cardTools(item.id, selected.map(model => model.id), layout, update),
                     h(Variant, { variant: item, data, lowStock },
                         update && models.length > 0 && h("select", {
                             className: "water-variant-switch", value: item.id, "aria-label": "Trocar modelo de " + item.label,
@@ -277,11 +344,56 @@ export function createHomeWidgets({ createElement: h, cloneElement, useEffect, u
     function widgetStyle(id, layout) {
         const entry = catalog.find(([key]) => key === id);
         if (!entry) throw new Error("Widget desconhecido: " + id);
-        const size = layout.sizes[id] ?? entry[3];
+        const size = layout.sizes?.[id] ?? entry[3];
         return spanStyle(size);
     }
 
-    function applyHomeLayout(element, layout, editing) {
+    function cardTools(id, group, layout, update) {
+        const basic = catalog.find(entry => entry[0] === id);
+        const model = variants.find(entry => entry.id === id);
+        const label = basic?.[1] ?? model.label;
+        const size = layout.sizes?.[id] ?? basic?.[3] ?? model.size;
+        function move(target) {
+            if (!target || target === id || !group.includes(target)) return;
+            update(previous => {
+                const order = group.filter(key => key !== id);
+                order.splice(group.indexOf(target), 0, id);
+                const next = { ...previous.sizes };
+                for (const key of group) delete next[key];
+                for (const key of order) next[key] = previous.sizes?.[key] ?? catalog.find(entry => entry[0] === key)[3];
+                return { ...previous, sizes: next };
+            });
+        }
+        const index = group.indexOf(id);
+        function action(text, name, onClick, disabled) {
+            return h("button", { type: "button", disabled, title: name, "aria-label": name + " · " + label, onClick }, text);
+        }
+        function target(event) {
+            const card = document.elementFromPoint(event.clientX, event.clientY)?.closest("[data-widget-id]");
+            return group.includes(card?.dataset.widgetId) ? card : null;
+        }
+        function clear(event) {
+            event.currentTarget.closest(".water-home-canvas")?.querySelector(".is-target")?.classList.remove("is-target");
+        }
+        return h("div", { className: "water-edit-tools", "aria-label": label },
+            group.length > 1 && h("button", { type: "button", className: "water-grip", "aria-label": "Arrastar " + label,
+                onPointerDown: e => e.currentTarget.setPointerCapture(e.pointerId),
+                onPointerMove: e => { if (e.currentTarget.hasPointerCapture(e.pointerId)) { clear(e); target(e)?.classList.add("is-target"); } },
+                onPointerUp: e => { clear(e); move(target(e)?.dataset.widgetId); },
+                onPointerCancel: clear }, "⠿"),
+            group.length > 1 && action("←", "Mover antes", () => move(group[index - 1]), index === 0),
+            group.length > 1 && action("→", "Mover depois", () => move(group[index + 1]), index === group.length - 1),
+            h("select", { "aria-label": "Tamanho de " + label, value: size, onChange: e => {
+                const value = e.currentTarget.value;
+                update(previous => ({ ...previous, sizes: { ...previous.sizes, [id]: value } }));
+            } }, (model?.sizes ?? Object.keys(sizes)).map(key => h("option", { key, value: key }, sizes[key]))),
+            action("−", "Remover", () => update(previous => {
+                if (basic) return { ...previous, hidden: [...new Set([...previous.hidden, id])] };
+                const next = { ...previous.sizes }; delete next[id]; return { ...previous, sizes: next };
+            })));
+    }
+
+    function applyHomeLayout(element, layout, editing, update) {
         if (!editing && layout.sizes == null) return element;
         const groups = {
             "ops-kpis": ["received", "services", "receivable", "quotes", "stock"],
@@ -289,18 +401,24 @@ export function createHomeWidgets({ createElement: h, cloneElement, useEffect, u
         };
         const children = element.props.children.map(child => {
             const ids = groups[child?.props?.className];
-            if (!ids || layout.sizes == null) return child;
-            const cards = child.props.children.flatMap((card, index) => card ? [h("div", {
-                className: "water-widget-custom-item", key: ids[index], style: widgetStyle(ids[index], layout),
-            }, card)] : []);
+            if (!ids || (!editing && layout.sizes == null)) return child;
+            const visible = ids.filter((key, index) => child.props.children[index]);
+            const saved = Object.keys(layout.sizes ?? {}).filter(key => visible.includes(key));
+            const ordered = saved.length === visible.length ? saved : visible;
+            const cards = ordered.map(key => {
+                const card = child.props.children[ids.indexOf(key)];
+                return h("div", { className: "water-widget-custom-item" + (editing ? " is-editing" : ""),
+                    "data-widget-id": key, key, style: widgetStyle(key, layout) },
+                    ...(editing && update ? [cardTools(key, ordered, layout, update), h("div", { inert: true }, card)] : [card]));
+            });
             return cards.length ? cloneElement(child, { className: child.props.className + " water-widget-custom-grid" }, cards) : null;
         });
         return cloneElement(element, { id: "water-widget-live" }, children);
     }
 
-    function sizeHomeIndicators(element, layout) {
-        if (!element || layout.sizes == null) return element;
-        return h("div", { className: "water-widget-indicators", style: widgetStyle("indicators", layout) }, element);
+    function sizeHomeIndicators(element, layout, editing, update) {
+        if (!element || (!editing && layout.sizes == null)) return element;
+        return h("div", { className: "water-widget-indicators" + (editing ? " is-editing" : ""), style: widgetStyle("indicators", layout) }, editing && cardTools("indicators", ["indicators"], layout, update), element);
     }
 
     return { useHomeWidgets, HomeWidgetEditor, applyHomeLayout, sizeHomeIndicators, ExtraHomeWidgets, createSaveQueue, swapVariant };

@@ -1,5 +1,5 @@
 export const originalHomeAsset = "/assets/cloriva-app-weekly-agenda-15.23.36.js";
-export const homeWidgetAsset = "/assets/cloriva-app-widget-button-15.23.47.js";
+export const homeWidgetAsset = "/assets/cloriva-app-widget-touch-15.23.48.js";
 
 export function replaceOne(source, original, replacement) {
     const position = source.indexOf(original);
@@ -13,7 +13,7 @@ export function patchHomeBrowser(source, catalog, createEditor, variants, create
     const end = source.indexOf("function ", start + 12);
     if (start < 0 || end < 0) throw new Error("Central de operações indisponível.");
     let operation = source.slice(start, end);
-    operation = replaceOne(operation, "onSelect:a}){", "onSelect:a,waterLayout,waterEditing}){");
+    operation = replaceOne(operation, "onSelect:a}){", "onSelect:a,waterLayout,waterEditing,waterUpdate}){");
     const kpis = [
         ["received", "finance", "ops-kpi ops-desktop-kpi", "Recebido no mês"],
         ["services", "agenda", "ops-kpi ops-service-kpi", "Serviços hoje"],
@@ -38,18 +38,20 @@ export function patchHomeBrowser(source, catalog, createEditor, variants, create
         "waterVisible('team')&&l(`team`)&&(0,Z.jsxs)(`section`,{className:`ops-panel ops-team`");
     operation = replaceOne(operation, 'return(0,Z.jsxs)(`div`,{className:`operations-center`',
         'return waterApplyHomeLayout((0,Z.jsxs)(`div`,{className:`operations-center`');
-    operation = replaceOne(operation, '}var ug=768;', ',waterLayout,waterEditing)}var ug=768;');
+    operation = replaceOne(operation, '}var ug=768;', ',waterLayout,waterEditing,waterUpdate)}var ug=768;');
     let result = source.slice(0, start) + operation + source.slice(end);
     result = replaceOne(result, "!z&&V===`dashboard`&&B(`dashboard`)&&(0,Z.jsx)(wl,{data:s,allowed:Object.keys(av).filter(e=>B(e)),onNavigate:ke,onCreate:e=>T(e)},R),", "");
     result = replaceOne(result, "function zv(e){let[t,n]", `const {useHomeWidgets:waterUseHomeWidgets,HomeWidgetEditor:WaterHomeWidgetEditor,applyHomeLayout:waterApplyHomeLayout,sizeHomeIndicators:waterSizeHomeIndicators,ExtraHomeWidgets:WaterExtraHomeWidgets}=
         (${createEditor.toString()})(X,${JSON.stringify(catalog)},${JSON.stringify(variants)},(${createVariants.toString()}));
         function zv(e){const waterPreferences=waterUseHomeWidgets(e.organizationId);let[t,n]`);
+    result = replaceOne(result, "let[t,n]=(0,X.useState)(!1);return(0,Z.jsxs)(Z.Fragment,{children:[(0,Z.jsx)(lg,",
+        "let[t,n]=(0,X.useState)(!1);return(0,Z.jsxs)(`div`,{className:`water-home-canvas`,...waterPreferences.gestures,children:[(0,Z.jsx)(lg,");
     result = replaceOne(result, "children:[(0,Z.jsx)(lg,{organizationId:e.organizationId",
-        "children:[(0,Z.jsx)(WaterHomeWidgetEditor,{preferences:waterPreferences,allowed:e.allowed}),(0,Z.jsx)(WaterExtraHomeWidgets,{layout:waterPreferences.current,update:waterPreferences.update,allowed:e.allowed,data:e.data,lowStock:e.settings.lowStockAlert}),(0,Z.jsx)(lg,{waterLayout:waterPreferences.current,waterEditing:waterPreferences.editing,organizationId:e.organizationId");
+        "children:[(0,Z.jsx)(WaterHomeWidgetEditor,{preferences:waterPreferences,allowed:e.allowed}),(0,Z.jsx)(WaterExtraHomeWidgets,{editing:waterPreferences.editing,layout:waterPreferences.current,update:waterPreferences.update,allowed:e.allowed,data:e.data,lowStock:e.settings.lowStockAlert}),(0,Z.jsx)(lg,{waterUpdate:waterPreferences.update,waterLayout:waterPreferences.current,waterEditing:waterPreferences.editing,organizationId:e.organizationId");
     result = replaceOne(result, "(0,Z.jsxs)(`details`,{className:`ops-details`,open:t",
         "!waterPreferences.current.hidden.includes('indicators')&&waterSizeHomeIndicators((0,Z.jsxs)(`details`,{className:`ops-details`,open:t");
     return replaceOne(result, "t&&(0,Z.jsx)(Bv,{...e})]})]})}function Bv",
-        "t&&(0,Z.jsx)(Bv,{...e})]}),waterPreferences.current)]})}function Bv");
+        "t&&(0,Z.jsx)(Bv,{...e})]}),waterPreferences.current,waterPreferences.editing,waterPreferences.update)]})}function Bv");
 }
 
 export function removeGettingStartedFromServer(source) {

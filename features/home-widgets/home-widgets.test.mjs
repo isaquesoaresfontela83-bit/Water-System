@@ -69,7 +69,7 @@ test("a montagem mantém o asset original e aplica o editor ao endereço version
     for (const [id] of widgets) assert.ok(output.includes("'" + id + "'") || output.includes('waterVisible("' + id + '")'));
     assert.ok(!output.includes("!z&&V===`dashboard`&&B(`dashboard`)&&(0,Z.jsx)(wl,{data:s,allowed:Object.keys(av).filter(e=>B(e)),onNavigate:ke,onCreate:e=>T(e)},R),"));
     const app = withHomeWidgets({ fetch: async () => new Response(source) });
-    const response = await app.fetch(new Request("https://watersystem.online/assets/cloriva-app-widget-button-15.23.47.js"));
+    const response = await app.fetch(new Request("https://watersystem.online/assets/cloriva-app-widget-touch-15.23.48.js"));
     assert.equal(response.status, 200);
     assert.equal(await response.text(), output);
 });
@@ -144,4 +144,34 @@ test("a troca substitui o modelo no mesmo lugar e adapta apenas tamanhos incompa
     const result = swapVariant(layout, ring, bars);
     assert.deepEqual(Object.entries(result.sizes), [["finance-bars", "large"], ["finance-due", "medium"], ["quotes-status", "small"]]);
     assert.equal(swapVariant(layout, ring, due), layout);
+});
+
+
+test("o toque prolongado entra em edição e o arraste da página cancela o gesto", t => {
+    t.mock.timers.enable({ apis: ["setTimeout"] });
+    let entered = 0;
+    const react = {
+        useState(initial) {
+            const value = typeof initial === "function" ? initial() : initial;
+            return [value, next => { if (next === true) entered++; }];
+        },
+        useRef: current => ({ current }), useEffect() {},
+    };
+    // The preference request has already completed in this scenario.
+    let hook = 0;
+    const state = react.useState;
+    react.useState = initial => ++hook === 3 ? [true, () => {}] : state(initial);
+    const { gestures } = createHomeWidgets(react, widgets, widgetVariants, createWidgetVariants).useHomeWidgets("studio");
+    const touch = { isPrimary: true, button: 0, clientX: 20, clientY: 20, target: { closest: () => null } };
+    gestures.onPointerDownCapture(touch);
+    gestures.onPointerMoveCapture({ ...touch, clientY: 31 });
+    t.mock.timers.tick(600);
+    assert.equal(entered, 0);
+    gestures.onPointerDownCapture(touch);
+    t.mock.timers.tick(530);
+    assert.equal(entered, 1);
+    gestures.onPointerUpCapture();
+    let blocked = false;
+    gestures.onClickCapture({ detail: 1, preventDefault() { blocked = true; }, stopPropagation() {} });
+    assert.ok(blocked);
 });
