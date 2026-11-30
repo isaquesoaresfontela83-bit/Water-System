@@ -7,13 +7,27 @@ const reply = (body, status = 200) => Response.json(body, {
     status, headers: { "Cache-Control": "private, no-store" },
 });
 
-export async function handleHomeWidgets(request, db, requireTenant, assertRateLimit, RequestError) {
+export async function handleHomeWidgets(request, db, requireTenant, assertRateLimit, RequestError, preferencesRpc = null) {
     try {
         const { organization, user } = await requireTenant(request);
         if (request.headers.get("x-organization-id") !== organization.id)
             return reply({ error: "Selecione a empresa para continuar." }, 403);
 
+        const account = { widget_user: user.id, widget_org: organization.id };
         if (request.method === "GET") {
+            if (preferencesRpc) {
+                const saved = await preferencesRpc("water_widget_preferences", { ...account, widget_layout: null });
+                if (saved != null) return reply(JSON.parse(saved));
+                // Older accounts can still have their preferences in the original store.
+                try {
+                    const legacy = await db.prepare("SELECT hidden, sizes FROM water_home_widgets WHERE user_id = ? AND organization_id = ?")
+                        .bind(user.id, organization.id).first();
+                    if (legacy) return reply({ hidden: JSON.parse(legacy.hidden), sizes: legacy.sizes ? JSON.parse(legacy.sizes) : null });
+                } catch (error) {
+                    console.warn("widget_legacy_read_unavailable", error?.name);
+                }
+                return reply({ hidden: [], sizes: null });
+            }
             const row = await db.prepare("SELECT hidden, sizes FROM water_home_widgets WHERE user_id = ? AND organization_id = ?")
                 .bind(user.id, organization.id).first();
             return reply({ hidden: row ? JSON.parse(row.hidden).filter(id => ids.has(id)) : [],
@@ -59,12 +73,17 @@ export async function handleHomeWidgets(request, db, requireTenant, assertRateLi
             return reply({ error: "Preferências inválidas." }, 400);
 
         hidden = [...new Set(hidden)];
+        if (preferencesRpc) {
+            await preferencesRpc("water_widget_preferences", { ...account, widget_layout: JSON.stringify({ hidden, sizes }) });
+            return reply({ hidden, sizes });
+        }
         await db.prepare(`INSERT INTO water_home_widgets (user_id, organization_id, hidden, sizes)
             VALUES (?, ?, ?, ?) ON CONFLICT(user_id, organization_id) DO UPDATE SET hidden = excluded.hidden, sizes = excluded.sizes`)
             .bind(user.id, organization.id, JSON.stringify(hidden), sizes === null ? null : JSON.stringify(sizes)).run();
         return reply({ hidden, sizes });
     } catch (error) {
         if (error instanceof RequestError) return reply({ error: error.message }, error.status);
+        console.error("widget_preferences_failed", error?.name, error?.status, error?.code);
         return reply({ error: "Não foi possível acessar suas preferências. Tente novamente." }, 503);
     }
 }

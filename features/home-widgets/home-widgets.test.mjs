@@ -175,3 +175,18 @@ test("o toque prolongado entra em edição e o arraste da página cancela o gest
     gestures.onClickCapture({ detail: 1, preventDefault() { blocked = true; }, stopPropagation() {} });
     assert.ok(blocked);
 });
+
+test("carrega o layout pelo backend da empresa quando o D1 está indisponível", async () => {
+    const db = { prepare() { throw new Error("unavailable"); } };
+    const session = async () => ({ organization: { id: "studio" }, user: { id: "alice" } });
+    const request = new Request("https://watersystem.online/api/home-widgets", { headers: { "x-organization-id": "studio" } });
+    for (const saved of [null, '{"hidden":["week"],"sizes":null}']) {
+        const result = await handleHomeWidgets(request, db, session, async () => {}, Error, async (name, args) => {
+            assert.equal(name, "water_widget_preferences");
+            assert.deepEqual(args, { widget_user: "alice", widget_org: "studio", widget_layout: null });
+            return saved;
+        });
+        assert.equal(result.status, 200);
+        assert.deepEqual(await result.json(), saved ? JSON.parse(saved) : { hidden: [], sizes: null });
+    }
+});

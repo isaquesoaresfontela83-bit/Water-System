@@ -72,10 +72,14 @@ export function mountHomeWidgetsRoute(source) {
         .replace("routeHandler:waterFiscalRouter", "routeHandler:waterHomeWidgetsRouter");
     if (!route.includes("routeHandler:waterHomeWidgetsRouter")) throw new Error("A rota de widgets não foi montada.");
     const [, tenant, database, rate, requestError] = auth;
+    const backend = /import\{([^{}]+)\}from"\.\/assets\/supabase-[^"]+\.js";/.exec(source)?.[1];
+    const mode = backend?.match(/(?:^|,)h as ([\w$]+)/)?.[1];
+    const rpc = backend?.match(/(?:^|,)r as ([\w$]+)/)?.[1];
+    if (!mode || !rpc) throw new Error("Backend de preferências indisponível.");
     return 'import{handleHomeWidgets as waterHandleHomeWidgets}from"./water-home-widgets-api.mjs";\n' +
         replaceOne(source.slice(0, end + 1) + "," + route + source.slice(end + 1), "var Md=[{", `
         function waterHomeWidgetsRoute(request){
-            return waterHandleHomeWidgets(request,${database}(),${tenant},${rate},${requestError});
+            return waterHandleHomeWidgets(request,${database}(),${tenant},${rate},${requestError},${mode}()?${rpc}:null);
         }
         var waterHomeWidgetsRouter=${factory}({GET:()=>waterHomeWidgetsRoute,POST:()=>waterHomeWidgetsRoute});
         var Md=[{`);
