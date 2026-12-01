@@ -1245,3 +1245,30 @@
     .crm-toolbar, .crm-filter-strip { row-gap: .65rem; }
     .crm-filter-strip span { flex-basis: 100%; }
 }
+
+/* Keep the selling workspace above the optional business insights. */
+:has(> .crm-workspace) { display: flex; flex-direction: column; min-width: 0; }
+:has(> .crm-workspace) > .workspace-intro { order: 0; min-height: auto; padding-block: .65rem; }
+:has(> .crm-workspace) > .crm-workspace { order: 1; }
+:has(> .crm-workspace) > .business-assistant { order: 2; }
+:has(> .crm-workspace) > .business-panel { order: 3; }
+.crm-workspace .crm-search {
+    flex: 1 1 15rem; max-width: 24rem; min-width: 0; min-height: 2.5rem;
+    padding: .45rem .85rem; border: 1px solid var(--border); border-radius: .65rem;
+    background: var(--background); color: var(--foreground); font: inherit;
+}
+.application .crm-workspace .crm-board { gap: .7rem; align-items: start; }
+.application .crm-workspace .crm-lane { min-height: 14rem; padding: .65rem; }
+.application .crm-workspace .crm-lane > header {
+    border-inline-start: 3px solid var(--primary); padding: .4rem .7rem; min-height: 3rem;
+}
+.application .crm-workspace .lead-card .lead-main { text-align: start; }
+.crm-workspace .crm-list { grid-template-columns: 1fr; }
+@media (min-width: 760px) {
+    .crm-workspace .crm-list .lead-card { display: flex; align-items: center; justify-content: space-between; }
+    .crm-workspace .crm-list .lead-main { flex: 1; }
+}
+@media (max-width: 600px) {
+    .crm-workspace .crm-search { flex-basis: 100%; max-width: none; }
+    .application .crm-workspace .crm-board { grid-template-columns: repeat(var(--crm-columns,5), minmax(76vw,1fr)); }
+}

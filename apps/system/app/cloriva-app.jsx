@@ -1036,9 +1036,12 @@ function Crm({ leads, onSelect, onEdit, onMove, onDelete }) {
     const [view, setView] = useState("kanban");
     const [stageFilter, setStageFilter] = useState("");
     const [priority, setPriority] = useState("");
+    const [query, setQuery] = useState("");
+    const search = query.trim().toLocaleLowerCase("pt-BR");
     const withoutAction = lead => !["ganho", "perdido"].includes(lead.status) && !lead.nextAction?.trim();
     const visibleLeads = leads.filter(lead =>
-        (!stageFilter || lead.status === stageFilter) && (!priority || withoutAction(lead))
+        (!stageFilter || lead.status === stageFilter) && (!priority || withoutAction(lead)) &&
+        (!search || [lead.name, lead.interest, lead.source, lead.nextAction].some(value => String(value ?? "").toLocaleLowerCase("pt-BR").includes(search)))
     );
     const stages = leadStages
         .filter(stage => !stageFilter || stage.id === stageFilter)
@@ -1072,6 +1075,7 @@ function Crm({ leads, onSelect, onEdit, onMove, onDelete }) {
             </NativeSelect>
         </div>
         <div className="crm-filter-strip" role="group" aria-label="Prioridade comercial">
+            <input className="crm-search" type="search" aria-label="Buscar no funil" placeholder="Buscar contato ou negócio" value={query} onChange={event => setQuery(event.target.value)} />
             <button type="button" aria-pressed={!priority} onClick={() => setPriority("")}>Todos os negócios</button>
             <button type="button" aria-pressed={Boolean(priority)} onClick={() => setPriority("acao")}>Sem próxima ação</button>
             <span aria-live="polite">{visibleLeads.length} {visibleLeads.length === 1 ? "negócio" : "negócios"}</span>
