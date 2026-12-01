@@ -1033,18 +1033,56 @@ function WaterGauge({ label, display, percent }) {
     return <div className="gauge"><span style={{ "--gauge": `${percent * 3.6}deg` }}><i /></span><strong>{display}</strong><small>{label}</small></div>;
 }
 function Crm({ leads, onSelect, onEdit, onMove, onDelete }) {
-    return <div className="crm-board">{leadStages.map((stage, index) => {
-            const cards = leads.filter((lead) => lead.status === stage.id);
-            const total = cards.reduce((sum, lead) => sum + lead.estimatedValueCents, 0);
-            const next = leadStages[index + 1]?.id;
-            return <section className="crm-lane" key={stage.id}>
-      <header><div><i className={`lead-dot lead-${stage.id}`}/><h2>{stage.label}</h2><Badge variant="secondary">{cards.length}</Badge></div><small>{money(total)}</small></header>
-      <div>{cards.map((lead) => <article className="lead-card" key={lead.id}>
-        <button className="lead-main" onClick={() => onSelect(lead)}><div className="lead-source"><Badge variant="outline">{lead.source || "Origem não informada"}</Badge>{!["ganho", "perdido"].includes(lead.status) && daysFromToday(lead.createdAt) <= -3 && <Badge variant="destructive">Parado</Badge>}</div><h3>{lead.name}</h3><p>{lead.interest}</p><strong>{money(lead.estimatedValueCents)}</strong><span><Clock3 />{lead.nextAction || "Próxima ação não definida"}</span></button>
-        <div className="record-actions">{next && <Button variant="ghost" size="sm" onClick={() => onMove(lead, next)}>Avançar<ChevronRight /></Button>}{onEdit && <Button type="button" variant="outline" size="sm" onClick={() => onEdit(lead)}><Pencil />Editar</Button>}{onDelete && <DeleteButton label={`o lead de ${lead.name}`} onDelete={() => onDelete("leads", lead)}/>}</div>
-      </article>)}{!cards.length && <Empty>Sem negócios nesta etapa.</Empty>}</div>
+    const [view, setView] = useState("kanban");
+    const [stageFilter, setStageFilter] = useState("");
+    const visibleLeads = leads.filter(lead => !stageFilter || lead.status === stageFilter);
+    const stages = leadStages
+        .filter(stage => !stageFilter || stage.id === stageFilter)
+        .map(stage => {
+            const cards = visibleLeads.filter(lead => lead.status === stage.id);
+            return { ...stage, cards, total: cards.reduce((sum, lead) => sum + (Number(lead.estimatedValueCents) || 0), 0) };
+        });
+    const renderCard = (lead) => {
+        const stageIndex = leadStages.findIndex(stage => stage.id === lead.status);
+        const next = stageIndex >= 0 ? leadStages[stageIndex + 1]?.id : undefined;
+        return <article className="lead-card" key={lead.id}>
+            <button className="lead-main" onClick={() => onSelect(lead)}>
+                <div className="lead-source"><Badge variant="outline">{lead.source || "Origem não informada"}</Badge>{!["ganho", "perdido"].includes(lead.status) && daysFromToday(lead.createdAt) <= -3 && <Badge variant="destructive">Parado</Badge>}</div>
+                <h3>{lead.name}</h3><p>{lead.interest}</p><strong>{money(lead.estimatedValueCents)}</strong>
+                {view === "lista" && <span>{leadStages[stageIndex]?.label ?? "Etapa não informada"}</span>}
+                <span><Clock3 />{lead.nextAction || "Próxima ação não definida"}</span>
+            </button>
+            <div className="record-actions">{next && <Button variant="ghost" size="sm" onClick={() => onMove(lead, next)}>Avançar<ChevronRight /></Button>}{onEdit && <Button type="button" variant="outline" size="sm" onClick={() => onEdit(lead)}><Pencil />Editar</Button>}{onDelete && <DeleteButton label={`o lead de ${lead.name}`} onDelete={() => onDelete("leads", lead)}/>}</div>
+        </article>;
+    };
+    return <section className="crm-workspace" aria-label="Funil comercial">
+        <div className="crm-toolbar">
+            <div className="crm-views" role="group" aria-label="Visualização do CRM">
+                {[["kanban", "Kanban"], ["lista", "Lista"], ["analise", "Análise"]].map(([key, label]) =>
+                    <Button key={key} type="button" size="sm" variant={view === key ? "default" : "outline"} aria-pressed={view === key} onClick={() => setView(key)}>{label}</Button>
+                )}
+            </div>
+            <NativeSelect aria-label="Filtrar por etapa" value={stageFilter} onChange={event => setStageFilter(event.target.value)}>
+                <option value="">Todas as etapas</option>
+                {leadStages.map(stage => <option key={stage.id} value={stage.id}>{stage.label}</option>)}
+            </NativeSelect>
+        </div>
+        {view === "kanban" && <div className="crm-board" style={{ "--crm-columns": stages.length }}>
+            {stages.map(stage => <section className="crm-lane" key={stage.id}>
+                <header><div><i className={`lead-dot lead-${stage.id}`}/><h2>{stage.label}</h2><Badge variant="secondary">{stage.cards.length}</Badge></div><small>{money(stage.total)}</small></header>
+                <div>{stage.cards.map(renderCard)}{!stage.cards.length && <Empty>Sem negócios nesta etapa.</Empty>}</div>
+            </section>)}
+        </div>}
+        {view === "lista" && <div className="crm-list">
+            {visibleLeads.length ? visibleLeads.map(renderCard) : <Empty>Nenhum negócio encontrado.</Empty>}
+        </div>}
+        {view === "analise" && <div className="crm-analysis">
+            {stages.map(stage => <section className="crm-lane" key={stage.id}>
+                <header><div><i className={`lead-dot lead-${stage.id}`}/><h2>{stage.label}</h2></div>
+                <p>{stage.cards.length} {stage.cards.length === 1 ? "negócio" : "negócios"} · {money(stage.total)}</p></header>
+            </section>)}
+        </div>}
     </section>;
-        })}</div>;
 }
 function Quotes({ organizationId, quotes, organizationName, canManageCatalog, onCreateProject, onCreate, onSelect, onEdit, onStatus, onConvert, onDelete }) {
     const [view, setView] = useState("projects");

@@ -1155,3 +1155,36 @@
   .pin-1{left:5%;top:10%}.pin-2{left:auto;right:5%;top:18%}.pin-3{left:9%;right:auto;top:42%}.pin-4{left:auto;right:7%;bottom:24%}.pin-5{left:8%;right:auto;bottom:8%}.pin-6{left:38%;bottom:42%}
   .application[data-workspace-section="dashboard"] .dashboard-metrics-inner { grid-template-columns:repeat(2,minmax(0,1fr)); }
 }
+
+.crm-toolbar,
+.crm-views {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.crm-toolbar {
+    justify-content: space-between;
+    margin-bottom: 1rem;
+}
+
+.application .crm-workspace .crm-board {
+    grid-template-columns: repeat(var(--crm-columns, 5), minmax(225px, 1fr));
+}
+
+.crm-list,
+.crm-analysis {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+    gap: 0.75rem;
+}
+
+.application .crm-analysis .crm-lane {
+    min-height: 0;
+}
+
+.crm-analysis .crm-lane > header {
+    min-height: 0;
+    padding-bottom: 0;
+}
