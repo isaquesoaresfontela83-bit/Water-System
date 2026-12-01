@@ -1037,10 +1037,14 @@ function Crm({ leads, onSelect, onEdit, onMove, onDelete }) {
     const [stageFilter, setStageFilter] = useState("");
     const [priority, setPriority] = useState("");
     const [query, setQuery] = useState("");
+    const [source, setSource] = useState("");
+    const [situation, setSituation] = useState("");
+    const outcome = lead => ["ganho", "perdido"].includes(lead.status) ? lead.status : "aberto";
+    const sources = [...new Set(leads.map(lead => lead.source).filter(Boolean))].sort();
     const search = query.trim().toLocaleLowerCase("pt-BR");
     const withoutAction = lead => !["ganho", "perdido"].includes(lead.status) && !lead.nextAction?.trim();
     const visibleLeads = leads.filter(lead =>
-        (!stageFilter || lead.status === stageFilter) && (!priority || withoutAction(lead)) &&
+        (!source || lead.source === source) && (!situation || outcome(lead) === situation) && (!stageFilter || lead.status === stageFilter) && (!priority || withoutAction(lead)) &&
         (!search || [lead.name, lead.interest, lead.source, lead.nextAction].some(value => String(value ?? "").toLocaleLowerCase("pt-BR").includes(search)))
     );
     const stages = leadStages
@@ -1051,7 +1055,6 @@ function Crm({ leads, onSelect, onEdit, onMove, onDelete }) {
         });
     const renderCard = (lead) => {
         const stageIndex = leadStages.findIndex(stage => stage.id === lead.status);
-        const next = stageIndex >= 0 ? leadStages[stageIndex + 1]?.id : undefined;
         return <article className="lead-card" key={lead.id}>
             <button className="lead-main" onClick={() => onSelect(lead)}>
                 <div className="lead-source"><Badge variant="outline">{lead.source || "Origem não informada"}</Badge>{!["ganho", "perdido"].includes(lead.status) && daysFromToday(lead.createdAt) <= -3 && <Badge variant="destructive">Parado</Badge>}</div>
@@ -1059,7 +1062,7 @@ function Crm({ leads, onSelect, onEdit, onMove, onDelete }) {
                 {view === "lista" && <span>{leadStages[stageIndex]?.label ?? "Etapa não informada"}</span>}
                 <span><Clock3 />{lead.nextAction || "Próxima ação não definida"}</span>
             </button>
-            <div className="record-actions">{next && <Button variant="ghost" size="sm" onClick={() => onMove(lead, next)}>Avançar<ChevronRight /></Button>}{onEdit && <Button type="button" variant="outline" size="sm" onClick={() => onEdit(lead)}><Pencil />Editar</Button>}{onDelete && <DeleteButton label={`o lead de ${lead.name}`} onDelete={() => onDelete("leads", lead)}/>}</div>
+            <div className="record-actions">{onMove && <select aria-label={`Mover ${lead.name} para etapa`} value={lead.status} onChange={event => onMove(lead, event.target.value)}>{leadStages.map(stage => <option key={stage.id} value={stage.id}>{stage.label}</option>)}</select>}{onEdit && <Button type="button" variant="outline" size="sm" onClick={() => onEdit(lead)}><Pencil />Editar</Button>}{onDelete && <DeleteButton label={`o lead de ${lead.name}`} onDelete={() => onDelete("leads", lead)}/>}</div>
         </article>;
     };
     return <section className="crm-workspace" aria-label="Funil comercial">
@@ -1074,12 +1077,20 @@ function Crm({ leads, onSelect, onEdit, onMove, onDelete }) {
                 {leadStages.map(stage => <option key={stage.id} value={stage.id}>{stage.label}</option>)}
             </NativeSelect>
         </div>
+        <details className="crm-more"><summary>Mais filtros</summary><div className="crm-toolbar">
+            <label>Origem <select value={source} onChange={e => setSource(e.target.value)}><option value="">Todas</option>{sources.map(s => <option key={s}>{s}</option>)}</select></label>
+            <label>Situação <select value={situation} onChange={e => setSituation(e.target.value)}><option value="">Todas</option><option value="aberto">Aberto</option><option value="ganho">Ganho</option><option value="perdido">Perdido</option></select></label>
+        </div></details>
         <div className="crm-filter-strip" role="group" aria-label="Prioridade comercial">
             <input className="crm-search" type="search" aria-label="Buscar no funil" placeholder="Buscar contato ou negócio" value={query} onChange={event => setQuery(event.target.value)} />
             <button type="button" aria-pressed={!priority} onClick={() => setPriority("")}>Todos os negócios</button>
             <button type="button" aria-pressed={Boolean(priority)} onClick={() => setPriority("acao")}>Sem próxima ação</button>
             <span aria-live="polite">{visibleLeads.length} {visibleLeads.length === 1 ? "negócio" : "negócios"}</span>
         </div>
+        <div className="crm-analysis" aria-label="Resumo do funil">{[["aberto", "Em negociação"], ["ganho", "Ganhos"], ["perdido", "Perdidos"]].map(([key,label]) => {
+            const deals = visibleLeads.filter(lead => outcome(lead) === key);
+            return <section key={key} className="crm-lane"><header><h2>{label}</h2><strong>{money(deals.reduce((sum, lead) => sum + (Number(lead.estimatedValueCents) || 0), 0))}</strong><small> · {deals.length} negócios</small></header></section>;
+        })}</div>
         {view === "kanban" && <div className="crm-board" style={{ "--crm-columns": stages.length }}>
             {stages.map(stage => <section className="crm-lane" key={stage.id}>
                 <header><div><i className={`lead-dot lead-${stage.id}`}/><h2>{stage.label}</h2><Badge variant="secondary">{stage.cards.length}</Badge></div><small>{money(stage.total)}</small></header>
