@@ -1035,7 +1035,11 @@ function WaterGauge({ label, display, percent }) {
 function Crm({ leads, onSelect, onEdit, onMove, onDelete }) {
     const [view, setView] = useState("kanban");
     const [stageFilter, setStageFilter] = useState("");
-    const visibleLeads = leads.filter(lead => !stageFilter || lead.status === stageFilter);
+    const [priority, setPriority] = useState("");
+    const withoutAction = lead => !["ganho", "perdido"].includes(lead.status) && !lead.nextAction?.trim();
+    const visibleLeads = leads.filter(lead =>
+        (!stageFilter || lead.status === stageFilter) && (!priority || withoutAction(lead))
+    );
     const stages = leadStages
         .filter(stage => !stageFilter || stage.id === stageFilter)
         .map(stage => {
@@ -1066,6 +1070,11 @@ function Crm({ leads, onSelect, onEdit, onMove, onDelete }) {
                 <option value="">Todas as etapas</option>
                 {leadStages.map(stage => <option key={stage.id} value={stage.id}>{stage.label}</option>)}
             </NativeSelect>
+        </div>
+        <div className="crm-filter-strip" role="group" aria-label="Prioridade comercial">
+            <button type="button" aria-pressed={!priority} onClick={() => setPriority("")}>Todos os negócios</button>
+            <button type="button" aria-pressed={Boolean(priority)} onClick={() => setPriority("acao")}>Sem próxima ação</button>
+            <span aria-live="polite">{visibleLeads.length} {visibleLeads.length === 1 ? "negócio" : "negócios"}</span>
         </div>
         {view === "kanban" && <div className="crm-board" style={{ "--crm-columns": stages.length }}>
             {stages.map(stage => <section className="crm-lane" key={stage.id}>
