@@ -488,3 +488,73 @@
 .booking-page .booking-field input[aria-invalid="true"] { border-color: #ff9494; }
 .booking-page .booking-appointment-card .booking-error { color: #ffb0b0; }
 .booking-page :focus-visible { outline-color: var(--booking-focus); }
+
+/* Public Water System presentation */
+.plans-public-page > .public-nav .public-nav-actions {
+    gap: clamp(0.25rem, 1.2vw, 1rem);
+}
+
+.plans-public-page > .public-nav .public-manual-link {
+    background: transparent;
+    border-color: transparent;
+    box-shadow: none;
+}
+
+.plans-public-page > .plans-public-hero {
+    box-sizing: border-box;
+    width: min(100%, 72rem);
+    margin-inline: auto;
+    padding: clamp(3rem, 7vw, 6rem) clamp(1.25rem, 4vw, 3rem) clamp(2rem, 5vw, 3.75rem);
+    text-align: center;
+}
+
+.plans-public-page > .plans-public-hero h1 {
+    max-width: 19ch;
+    margin-inline: auto;
+    font-size: clamp(2.45rem, 6vw, 4.75rem);
+    font-weight: 730;
+    line-height: 1.04;
+    text-wrap: balance;
+}
+
+.plans-public-page > .plans-public-hero p {
+    max-width: 60ch;
+    margin-inline: auto;
+    text-wrap: pretty;
+}
+
+.plans-public-page .plans-public-actions {
+    justify-content: center;
+    flex-wrap: wrap;
+}
+
+.plans-public-page .plans-public-actions .button {
+    min-height: 48px;
+}
+
+.plans-public-page .product-trust-row {
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.25rem;
+}
+
+.plans-public-page .product-section-heading h2 {
+    font-weight: 680;
+    text-wrap: balance;
+}
+
+@media (max-width: 440px) {
+    .plans-public-page .plans-public-actions {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .plans-public-page .plans-public-actions .button {
+        justify-content: center;
+    }
+
+    .plans-public-page .product-trust-row {
+        justify-content: flex-start;
+        text-align: left;
+    }
+}
