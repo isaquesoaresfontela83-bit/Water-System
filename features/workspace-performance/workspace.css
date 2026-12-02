@@ -1,0 +1,23 @@
+/* Let repeated cards scroll without sampling the background behind each card. */
+@media screen and (forced-colors: none) and (prefers-contrast: no-preference) {
+  html:has([data-fama-glass-style]) :is(.application, .control-shell)
+    :is(.surface, .metric-card, .day-card, .customer-card, .ops-panel,
+        .control-panel, .control-metric, .control-plan-card, [data-slot="card"], .pedidos-card) {
+    --glass-fill: #f5faff;
+    --glass-shadow: 0 2px 8px rgb(26 78 130 / 8%);
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+
+  html.dark:has([data-fama-glass-style]) :is(.application, .control-shell)
+    :is(.surface, .metric-card, .day-card, .customer-card, .ops-panel,
+        .control-panel, .control-metric, .control-plan-card, [data-slot="card"], .pedidos-card) {
+    --glass-fill: #102339;
+    --glass-shadow: 0 2px 8px rgb(0 8 23 / 22%);
+  }
+}
+
+html:has([data-fama-premium-motion][href*="water-workspace"]) :is(.application, .control-shell)
+  :is(.workspace-intro, .ops-kpi, .control-heading) {
+  animation: none !important;
+}
