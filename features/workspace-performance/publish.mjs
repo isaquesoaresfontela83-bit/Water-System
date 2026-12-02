@@ -31,23 +31,28 @@ export async function prepareVersion(cloudflare, accountId, input) {
     if (source.split(before).length !== 2) throw new Error('Unexpected Worker source marker ' + before);
     return source.replace(before, () => after);
   }
-  await edit('motion-core.mjs', source => {
-    if (!source.includes('export function withPremiumMotion(app, resources)') || !source.includes('response.clone().text()'))
-      throw new Error('Unexpected motion implementation');
-    return input.motionCore;
-  });
-  await edit('motion-main.mjs', source => replaceOnce(source, 'withPremiumMotion(app,resources)',
-    'withPremiumMotion(app,resources,' + JSON.stringify(input.css) + ')'));
-  await edit('water-individual-worker.mjs', source => replaceOnce(
-    replaceOnce(source, 'releaseVersion = "15.23.54"', 'releaseVersion = ' + JSON.stringify(input.version)),
-    'releaseId = "2026-12-01-water-crm-arquivo"', 'releaseId = ' + JSON.stringify(input.release),
-  ));
+  if (input.patchModules) {
+    for (const [name, patch] of Object.entries(input.patchModules))
+      await edit(name, source => patch(source, replaceOnce));
+  } else {
+    await edit('motion-core.mjs', source => {
+      if (!source.includes('export function withPremiumMotion(app, resources)') || !source.includes('response.clone().text()'))
+        throw new Error('Unexpected motion implementation');
+      return input.motionCore;
+    });
+    await edit('motion-main.mjs', source => replaceOnce(source, 'withPremiumMotion(app,resources)',
+      'withPremiumMotion(app,resources,' + JSON.stringify(input.css) + ')'));
+    await edit('water-individual-worker.mjs', source => replaceOnce(
+      replaceOnce(source, 'releaseVersion = "15.23.54"', 'releaseVersion = ' + JSON.stringify(input.version)),
+      'releaseId = "2026-12-01-water-crm-arquivo"', 'releaseId = ' + JSON.stringify(input.release),
+    ));
+  }
 
   const metadata = {
     main_module: 'water-individual-main.mjs',
     keep_assets: true,
     bindings: settings.bindings.map(({ name }) => ({ name, type: 'inherit' })),
-    annotations: { 'workers/tag': input.version, 'workers/message': 'Menos trabalho de renderização no painel' },
+    annotations: { 'workers/tag': input.version, 'workers/message': input.message ?? 'Menos trabalho de renderização no painel' },
   };
   for (const key of ['compatibility_date', 'compatibility_flags', 'observability', 'usage_model',
     'logpush', 'tail_consumers', 'tags', 'placement', 'limits']) {

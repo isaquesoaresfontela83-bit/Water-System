@@ -27,15 +27,11 @@ export async function baileysGET(request) {
     try {
         const {organization}=await access(request), url=new URL(request.url),action=url.searchParams.get('action') || 'status';
         if(!['status','conversations','messages'].includes(action))throw new RequestError('Consulta inválida.',400);
-        if(action==='status') {
-            const config=await baileysBridge(organization.id,'configured');
-            if(!config.configured)return Response.json({provider:'baileys',configured:false,status:'not_configured',canManage:['owner','admin'].includes(organization.role)},{headers});
-        }
         const input=action==='messages'?{phone:whatsappPhoneInput(url.searchParams.get('phone'))}:{};
         const result=await baileysBridge(organization.id,action,input);
         if(action==='status'){
             const canManage=['owner','admin'].includes(organization.role);
-            return Response.json({...result,...(!canManage?{qr:null,qrExpiresAt:null}:{}),configured:true,canManage},{headers});
+            return Response.json({...result,...(!canManage?{qr:null,qrExpiresAt:null}:{}),configured:result.configured!==false,canManage},{headers});
         }
         return Response.json(result,{headers});
     } catch(error){return tenantError(error,'Não foi possível consultar o WhatsApp.');}

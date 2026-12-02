@@ -13,6 +13,7 @@ export async function POST(request) {
         const config=await readBaileysConfig();
         if(input.action==='configured')return Response.json({configured:Boolean(config)},{headers});
         if(!uuid.test(input.organizationId || ''))throw new RequestError('Empresa inválida.',400);
+        if(input.action==='status' && !config)return Response.json({provider:'baileys',configured:false,status:'not_configured'},{headers});
         const base='/v1/companies/'+input.organizationId;
         const operations={status:['/session','GET'],connect:['/session','POST'],reconnect:['/session','POST'],disconnect:['/session','DELETE'],conversations:['/conversations','GET'],messages:['/messages?phone='+encodeURIComponent(input.phone || ''),'GET'],send:['/messages','POST']};
         const operation=operations[input.action];

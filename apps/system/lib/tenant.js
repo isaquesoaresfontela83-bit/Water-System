@@ -75,15 +75,19 @@ export async function getUserOrganizations(user) {
             });
             if (!organization)
                 return null;
+            const [moduleAccess, planFeatures] = await Promise.all([
+                memberBlockAccess(member, organization.plan ?? "inicial"),
+                readActivePlanFeatures(organization.plan ?? "inicial"),
+            ]);
             return {
                 id: String(organization.id),
                 name: String(organization.name),
                 slug: String(organization.slug),
                 role: String(member.role),
                 permissions: effectiveFeaturePermissions(member.permissions),
-                moduleAccess: await memberBlockAccess(member, organization.plan ?? "inicial"),
+                moduleAccess,
                 plan: String(organization.plan ?? "inicial"),
-                planFeatures: await readActivePlanFeatures(organization.plan ?? "inicial"),
+                planFeatures,
                 planStatus: String(organization.plan_status ?? "trial"),
                 planExpiresAt: String(organization.plan_expires_at ?? ""),
                 billingEnabled: organization.billing_enabled !== false,
@@ -153,6 +157,10 @@ export async function requireTenant(request, roles) {
         if (roles && !roles.includes(role)) {
             throw new RequestError("Seu perfil não permite esta operação.", 403);
         }
+        const [moduleAccess, planFeatures] = await Promise.all([
+            memberBlockAccess(member, organization.plan ?? "inicial"),
+            readActivePlanFeatures(organization.plan ?? "inicial"),
+        ]);
         const result = {
             user,
             organization: {
@@ -161,9 +169,9 @@ export async function requireTenant(request, roles) {
                 slug: String(organization.slug),
                 role,
                 permissions: effectiveFeaturePermissions(member.permissions),
-                moduleAccess: await memberBlockAccess(member, organization.plan ?? "inicial"),
+                moduleAccess,
                 plan: String(organization.plan ?? "inicial"),
-                planFeatures: await readActivePlanFeatures(organization.plan ?? "inicial"),
+                planFeatures,
                 planStatus: String(organization.plan_status ?? "trial"),
                 planExpiresAt: String(organization.plan_expires_at ?? ""),
                 billingEnabled: organization.billing_enabled !== false,
