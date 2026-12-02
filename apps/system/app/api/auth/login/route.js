@@ -1,9 +1,7 @@
 import { AuthRequestError, prepareAccountSignIn, setSupabaseSession, signInWithPassword, } from "@/app/system-auth";
 import { AccountSessionError } from '@/lib/account-sessions';
 import { assertRateLimit, logAudit } from "@/lib/security";
-import { normalizeCompanyName } from "@/lib/plans";
-import { database } from "@/lib/database";
-import { selectOne, usesSupabase } from "@/lib/supabase";
+import { matchesSignInCompany } from "@/lib/sign-in-company";
 import { RequestError } from "@/lib/tenant";
 function message(error) {
     if (error instanceof AuthRequestError) {
@@ -24,20 +22,8 @@ export async function POST(request) {
             return Response.json({ error: "Informe um e-mail válido e sua senha." }, { status: 400 });
         }
         await assertRateLimit(request, "auth_login", email, 8, 15 * 60);
-        if (company) {
-            const key = normalizeCompanyName(company);
-            const organization = usesSupabase()
-                ? await selectOne("organizations", { name_key: key, status: "active" })
-                : await database().prepare("SELECT id FROM organizations WHERE name_key = ? AND status = 'active' LIMIT 1").bind(key).first();
-            if (!organization)
-                return Response.json({ error: "Empresa, e-mail ou senha inválidos." }, { status: 401 });
-            const member = usesSupabase()
-                ? (await selectOne("organization_members", { organization_id: String(organization.id), user_email: email, status: "active" })
-                    ?? await selectOne("organization_members", { organization_id: String(organization.id), user_email: email, status: "invited" }))
-                : await database().prepare("SELECT id FROM organization_members WHERE organization_id = ? AND user_email = ? AND status IN ('active', 'invited') LIMIT 1").bind(String(organization.id), email).first();
-            if (!member)
-                return Response.json({ error: "Empresa, e-mail ou senha inválidos." }, { status: 401 });
-        }
+        if (company && !(await matchesSignInCompany(company, email)))
+            return Response.json({ error: "Empresa, e-mail ou senha inválidos." }, { status: 401 });
         await prepareAccountSignIn(email);
         const session = await signInWithPassword(email, password);
         const factors = session.user?.factors ?? [];

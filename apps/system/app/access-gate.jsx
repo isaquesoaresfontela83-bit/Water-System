@@ -11,8 +11,9 @@ import { Label } from "@/components/ui/label";
 import { protectLocalAiStorage, writeLocalAiAutomatic, writeLocalAiEnabled } from "@/lib/fama-ai-storage";
 import { AccountSwitcher } from './account-switcher';
 import { announceAccountChange } from '@/lib/account-switcher-client';
+import { runPasskeyCeremony } from "@/lib/passkeys-client";
 import { onboardingPath } from '@/lib/onboarding-intent';
-export function AccessGate({ initialMode = "login", addingAccount = false, reconnectingAccount = false, initialEmail = '', currentAccountName } = {}) {
+export function AccessGate({ initialMode = "login", addingAccount = false, reconnectingAccount = false, initialEmail = '', currentAccountName, passkeysEnabled = false } = {}) {
     const [mode, setMode] = useState(initialMode);
     const [busy, setBusy] = useState(false);
     const [showPassword, setShowPassword] = useState(false);
@@ -41,6 +42,26 @@ export function AccessGate({ initialMode = "login", addingAccount = false, recon
         setFactorId(nextFactorId);
         setChallengeId(payload.challengeId);
         setMode("mfa");
+    }
+    async function signInWithPasskey(event) {
+        const company = new FormData(event.currentTarget.form).get("company");
+        setBusy(true);
+        setError("");
+        setMessage("");
+        try {
+            const payload = await runPasskeyCeremony(false, company);
+            if (payload.requiresMfa && payload.factorId) {
+                await startMfa(payload.factorId);
+                return;
+            }
+            if (payload.authenticated !== true)
+                throw new Error("Não foi possível confirmar a entrada com a chave de acesso.");
+            finishLogin();
+        } catch (cause) {
+            setError(cause instanceof Error ? cause.message : "Não foi possível entrar com a chave de acesso.");
+        } finally {
+            setBusy(false);
+        }
     }
     async function submit(event) {
         event.preventDefault();
@@ -146,7 +167,7 @@ export function AccessGate({ initialMode = "login", addingAccount = false, recon
         {reconnectingAccount && <p className="auth-add-account-hint">Confirme sua senha para conectar esta conta novamente.</p>}
         {addingAccount && currentAccountName && <p className="auth-add-account-hint">Sua conta {currentAccountName} continuará conectada.</p>}
         {!addingAccount && mode !== "recover" && mode !== "mfa" && <div className="auth-tabs" role="tablist"><button type="button" className={mode === "login" ? "active" : ""} onClick={() => switchMode("login")}>Entrar</button><button type="button" className={mode === "signup" ? "active" : ""} onClick={() => switchMode("signup")}>Criar conta</button></div>}
-        <form onSubmit={submit}>
+        <form id="water-sign-in" onSubmit={submit}>
           {mode === "signup" && <div className="form-field"><Label htmlFor="auth-name">Seu nome</Label><Input id="auth-name" name="fullName" autoComplete="name" minLength={2} maxLength={80} required/></div>}
           {(mode === "login" || mode === "signup" || mode === "recover") && <div className="form-field"><Label htmlFor="auth-email">E-mail</Label><Input id="auth-email" name="email" type="email" autoComplete="email" defaultValue={initialEmail} required/></div>}
           {mode === "login" && <div className="form-field"><Label htmlFor="auth-company">Empresa (opcional)</Label><Input id="auth-company" name="company" autoComplete="organization" placeholder="Nome cadastrado no Water System"/><small className="auth-help">Use para confirmar a empresa antes do acesso.</small></div>}
@@ -158,6 +179,9 @@ export function AccessGate({ initialMode = "login", addingAccount = false, recon
           {message && <p className="form-success" role="status">{message}</p>}
           <Button type="submit" disabled={busy}>{busy ? "Aguarde…" : mode === "login" ? <>Entrar<ArrowRight /></> : mode === "signup" ? <>Criar conta<ArrowRight /></> : mode === "recover" ? "Enviar recuperação" : "Validar código"}</Button>
         </form>
+        {passkeysEnabled && !addingAccount && mode === "login" && <div className="mt-3">
+          <Button type="button" variant="outline" className="w-full" disabled={busy} form="water-sign-in" onClick={signInWithPasskey}>Entrar com chave de acesso</Button>
+        </div>}
         <footer className="auth-footer">
           {mode === "login" && <button type="button" onClick={() => switchMode("recover")}>Esqueci minha senha</button>}
           {(mode === "recover" || mode === "mfa") && <button type="button" onClick={() => switchMode("login")}>Voltar para entrar</button>}

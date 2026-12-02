@@ -1,3 +1,4 @@
+import { env } from "cloudflare:workers";
 import { isTrustedMutation } from "@/lib/request-security";
 import { getSupabaseAccessToken, getSupabaseFactors, sessionAal, setSupabaseSession, supabaseAuthRequest } from "@/app/system-auth";
 import { assertRateLimit, logAudit } from "@/lib/security";
@@ -13,6 +14,7 @@ export async function GET() {
         const factors = await getSupabaseFactors(token);
         return Response.json({
             available: true,
+            passkeysAvailable: env.FAMA_PASSKEYS_ENABLED === "true",
             aal: sessionAal(token),
             factors: factors.map((factor) => ({ id: factor.id, type: factor.factor_type, status: factor.status, name: factor.friendly_name ?? "Autenticador" })),
         });

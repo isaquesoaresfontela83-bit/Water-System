@@ -1,3 +1,4 @@
+import { env } from "cloudflare:workers";
 import { AccessGate } from "../access-gate";
 import { getFamaUser } from "../system-auth";
 import { redirect } from "next/navigation";
@@ -11,5 +12,5 @@ export default async function LoginPage(props) {
     const user = await getFamaUser();
     if (user && !addingAccount)
         redirect(onboardingPath(values));
-    return <AccessGate initialMode={addingAccount ? 'login' : values.signup === "1" ? "signup" : "login"} addingAccount={addingAccount} reconnectingAccount={addingAccount && values.reconnect === '1'} initialEmail={String(values.email ?? '').slice(0, 254)} currentAccountName={user?.displayName}/>;
+    return <AccessGate passkeysEnabled={env.FAMA_PASSKEYS_ENABLED === "true"} initialMode={addingAccount ? 'login' : values.signup === "1" ? "signup" : "login"} addingAccount={addingAccount} reconnectingAccount={addingAccount && values.reconnect === '1'} initialEmail={String(values.email ?? '').slice(0, 254)} currentAccountName={user?.displayName}/>;
 }

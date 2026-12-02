@@ -2,6 +2,7 @@
 /* eslint-disable @next/next/no-img-element */
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Download, FileLock2, KeyRound, RotateCcw, ShieldCheck, Trash2 } from "lucide-react";
+import { runPasskeyCeremony } from "@/lib/passkeys-client";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -26,6 +27,19 @@ export function PrivacyCenter({ organization }) {
     const [loading, setLoading] = useState(true);
     const [loadError, setLoadError] = useState("");
     const [busy, setBusy] = useState(false);
+    const [passkeyBusy, setPasskeyBusy] = useState(false);
+    async function registerPasskey() {
+        setPasskeyBusy(true);
+        try {
+            const payload = await runPasskeyCeremony(true);
+            if (payload.registered !== true) throw new Error("O cadastro da chave não foi confirmado.");
+            toast.success("Chave de acesso cadastrada.");
+        } catch (cause) {
+            toast.error(cause instanceof Error ? cause.message : "Não foi possível cadastrar a chave.");
+        } finally {
+            setPasskeyBusy(false);
+        }
+    }
     const load = useCallback(async () => {
         setLoading(true);
         setLoadError("");
@@ -154,6 +168,7 @@ export function PrivacyCenter({ organization }) {
       <div className="panel-heading"><div><small>PROTEÇÃO DA CONTA</small><h2>Segurança e cópia dos dados</h2></div><Badge variant="secondary">{mfa?.aal === "aal2" ? "Proteção reforçada" : "Proteção padrão"}</Badge></div>
       <div className="privacy-actions">
         <article><span><KeyRound /></span><div><strong>Verificação em duas etapas</strong><p>{!mfa?.available ? "Entre com sua Conta Fama para configurar." : verifiedFactor ? "Ativa nesta conta." : "Use um aplicativo autenticador para reforçar o acesso."}</p></div>{mfa?.available && !verifiedFactor && <Button size="sm" onClick={() => void startEnrollment()} disabled={busy}>Ativar</Button>}</article>
+        {mfa?.passkeysAvailable && <article><span><KeyRound /></span><div><strong>Chave de acesso</strong><p>Use a biometria, o PIN ou uma chave de segurança deste aparelho para entrar.</p></div><Button size="sm" variant="outline" disabled={passkeyBusy} onClick={() => void registerPasskey()}>{passkeyBusy ? "Aguarde…" : "Cadastrar"}</Button></article>}
         {canManage && <article><span><Download /></span><div><strong>Backup da empresa</strong><p>Baixe uma cópia legível dos registros e da lista de arquivos.</p></div><Button size="sm" variant="outline" asChild><a href={`/api/account/export?organization_id=${encodeURIComponent(organization.id)}`} target="_blank">Exportar</a></Button></article>}
         <article><span><FileLock2 /></span><div><strong>Documentos legais</strong><p>Consulte as regras de uso e privacidade vigentes.</p></div><div className="privacy-legal-links"><a href="/termos" target="_blank">Termos</a><a href="/privacidade" target="_blank">Privacidade</a></div></article>
       </div>
